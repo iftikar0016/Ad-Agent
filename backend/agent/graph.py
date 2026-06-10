@@ -15,17 +15,19 @@ load_dotenv()
 class FintechAdAgent:
     def __init__(self, db: PineconeClient = None):
         # Configure Moonshot AI (Kimi k-2.6) - configurable for Nvidia catalog compatibility
-        self.api_key = os.getenv("MOONSHOT_API_KEY")
-        self.base_url = os.getenv("MOONSHOT_BASE_URL", "https://api.moonshot.cn/v1")
-        self.model_name = os.getenv("MOONSHOT_MODEL", "moonshot-v1-32k")
+        self.api_key = os.getenv("GROQ_API_KEY") or os.getenv("MOONSHOT_API_KEY")
+        self.base_url = os.getenv("GROQ_BASE_URL") or os.getenv("MOONSHOT_BASE_URL", "https://api.moonshot.cn/v1")
+        self.model_name = os.getenv("GROQ_MODEL") or os.getenv("MOONSHOT_MODEL", "moonshot-v1-32k")
         self.client = None
         if self.api_key:
+            provider_name = "Groq" if "groq" in self.base_url.lower() or os.getenv("GROQ_API_KEY") else "Moonshot/Nvidia"
+            print(f"LLM Client initialized successfully using {provider_name} ({self.model_name}).")
             self.client = OpenAI(
                 api_key=self.api_key,
                 base_url=self.base_url
             )
         else:
-            print("Moonshot API Key missing. Running in Mock LLM Mode.")
+            print("API Key missing. Running in Mock LLM Mode.")
             
         # Reuse the API-level Pinecone client when one is provided.
         self.db = db or PineconeClient()
