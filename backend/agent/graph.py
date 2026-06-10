@@ -133,16 +133,6 @@ class FintechAdAgent:
         hooks = state.get("extracted_hooks", [])
         structure = state.get("video_structure", {})
         
-        # If we have a compliance feedback loop, append it to the synthesis briefing
-        compliance_feedback = ""
-        report = state.get("compliance_report", {})
-        if report and not report.get("passed", True):
-            compliance_feedback = (
-                f"\n\n### CRITICAL COMPLIANCE FEEDBACK (REWRITE REQUIRED):\n"
-                f"Flags: {report.get('flags', [])}\n"
-                f"Recommendations: {report.get('recommendations', '')}"
-            )
-            
         # Standard query terms from the product brief features
         query_text = f"finance tips, {brief.get('description', '')}"
         
@@ -165,48 +155,12 @@ class FintechAdAgent:
         if inspiration_text:
             prompt += f"\n\n### ADDITIONAL INSPIRATION FROM VIRAL HOOKS:\n{inspiration_text}"
         
-        if compliance_feedback:
-            prompt += compliance_feedback
-
         response_text = self._call_llm(prompt, "You are a direct response fintech copywriter. You must output your response in a single, valid JSON block inside a ```json ... ``` code block. Do not include any other text, conversational filler, markdown formatting, or HTML tags outside the json block.")
         data = self._parse_json_from_text(response_text)
         
         return {
-            "ad_scripts": data.get("ad_scripts", []),
-            "iteration_count": state.get("iteration_count", 0) + 1
+            "ad_scripts": data.get("ad_scripts", [])
         }
-
-    def compliance_check_node(self, state: AgentState) -> Dict[str, Any]:
-        """Node: Audits generated scripts against fintech regulations."""
-        print("--- Node: Inspecting Compliance Guardrails ---")
-        scripts = state.get("ad_scripts", [])
-        
-        prompt = prompts.COMPLIANCE_CHECKER_PROMPT.replace("{ad_scripts}", json.dumps(scripts, indent=2))
-        response_text = self._call_llm(prompt, "You are a regulatory compliance officer. You must output your response in a single, valid JSON block inside a ```json ... ``` code block. Do not include any other text, conversational filler, markdown formatting, or HTML tags outside the json block.")
-        data = self._parse_json_from_text(response_text)
-        
-        return {
-            "compliance_report": {
-                "passed": data.get("passed", True),
-                "flags": data.get("flags", []),
-                "recommendations": data.get("recommendations", "")
-            }
-        }
-
-    def should_continue(self, state: AgentState) -> str:
-        """Router: Evaluates compliance results to decide next node."""
-        report = state.get("compliance_report", {})
-        iteration = state.get("iteration_count", 0)
-        
-        if report.get("passed", True):
-            print("--- Route: Compliance PASSED. Proceeding to Output ---")
-            return "approved"
-        elif iteration >= 3:
-            print("--- Route: Compliance FAILED but Max Iterations Reached. Flagging ---")
-            return "flagged"
-        else:
-            print(f"--- Route: Compliance FAILED (Iteration {iteration}/3). Rewriting... ---")
-            return "rewrite"
 
     def _build_graph(self) -> StateGraph:
         """Constructs and compiles the StateGraph workflow."""
@@ -216,7 +170,6 @@ class FintechAdAgent:
         builder.add_node("extract_patterns", self.extract_patterns_node)
         builder.add_node("index_patterns", self.index_patterns_node)
         builder.add_node("synthesize_ad", self.synthesize_ad_node)
-        builder.add_node("compliance_check", self.compliance_check_node)
         
         # Set Entry Point
         builder.set_entry_point("extract_patterns")
@@ -224,18 +177,7 @@ class FintechAdAgent:
         # Define Flow
         builder.add_edge("extract_patterns", "index_patterns")
         builder.add_edge("index_patterns", "synthesize_ad")
-        builder.add_edge("synthesize_ad", "compliance_check")
-        
-        # Add Conditional Router
-        builder.add_conditional_edges(
-            "compliance_check",
-            self.should_continue,
-            {
-                "approved": END,
-                "flagged": END,
-                "rewrite": "synthesize_ad"
-            }
-        )
+        builder.add_edge("synthesize_ad", END)
         
         return builder.compile()
 
@@ -248,8 +190,6 @@ class FintechAdAgent:
             "extracted_hooks": [],
             "video_structure": {},
             "ad_scripts": [],
-            "compliance_report": {"passed": True, "flags": [], "recommendations": ""},
-            "iteration_count": 0,
             "errors": []
         }
         return self.workflow.invoke(initial_state)
@@ -280,47 +220,8 @@ class FintechAdAgent:
   }
 }
 ```"""
-        elif "compliance auditor" in prompt.lower() or "regulations & guardrails" in prompt.lower():
-            # If the script contains illegal phrases like "guaranteed wealth", simulate a check failure
-            # Otherwise, simulate compliance passing
-            if "10% risk-free" in prompt.lower() or "guarantee a 10%" in prompt.lower():
-                return """```json
-{
-  "passed": false,
-  "flags": [
-    "Line 'Our budgeting app guarantees a 5% wealth compound return.' violates regulation SEC/FINRA prohibiting guarantee of variable returns."
-  ],
-  "recommendations": "Change the wording from 'guarantees a 5% wealth compound return' to 'helps automate saving into options earning up to 5% variable APY, subject to change'."
-}
-```"""
-            else:
-                return """```json
-{
-  "passed": true,
-  "flags": [],
-  "recommendations": "Scripts satisfy standard compliance guardrails. Ensure visual disclaimers are added for interest rates."
-}
-```"""
         else:
-            # Script synthesis mock
-            # If it's a retry due to compliance (check for recommendations in prompt)
-            if "compliance feedback" in prompt.lower():
-                return """```json
-{
-  "ad_scripts": [
-    {
-      "platform": "TikTok",
-      "hook_style": "Green Screen Reaction",
-      "voiceover": "Hey, Graham Stephan shared a hack to ask your bank to match credit card sign-up bonuses. But what if you could automate savings on that card? That is why we built SaveEasy. It automatically rounds up every transaction and deposits it into a savings account that can earn up to a 5% variable APY. Rates are variable and subject to change.",
-      "visual_cues": "Host pointing to Graham's spiked YouTube thumbnail on green screen background. App mockup slides in showing transaction rounding up from $3.50 to $4.00.",
-      "cta": "Link in bio to download SaveEasy today."
-    }
-  ]
-}
-```"""
-            else:
-                # First run - output script that intentionally violates compliance to demonstrate the retry loop
-                return """```json
+            return """```json
 {
   "ad_scripts": [
     {
@@ -356,6 +257,3 @@ if __name__ == "__main__":
     result = agent.run(transcript, metadata, brief)
     print("\n--- Final Script Result ---")
     print(json.dumps(result.get("ad_scripts", []), indent=2))
-    print("\n--- Compliance Report ---")
-    print(json.dumps(result.get("compliance_report", {}), indent=2))
-    print(f"Iterations run: {result.get('iteration_count', 0)}")

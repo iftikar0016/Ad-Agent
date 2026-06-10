@@ -13,8 +13,4 @@ class AgentState(TypedDict):
     
     # Generated concepts
     ad_scripts: List[Dict[str, Any]]       # List of generated ad copy: {platform, hook, script_body, visual_cues, cta}
-    
-    # Compliance check details
-    compliance_report: Dict[str, Any]      # {passed: bool, flags: List[str], recommendations: str}
-    iteration_count: int
     errors: List[str]

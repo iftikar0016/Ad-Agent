@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { generateAdConcept, fetchVideoDetails } from '../utils/api';
-import { Zap, AlertTriangle, CheckCircle, RefreshCw, Send, ArrowRight, ShieldAlert, Copy, Check } from 'lucide-react';
+import { Zap, AlertTriangle, CheckCircle, RefreshCw, Send, Copy, Check } from 'lucide-react';
 
 export default function AdConceptBriefs({ selectedVideo, onClearVideo, onSelectVideo }) {
   const [productBrief, setProductBrief] = useState({
@@ -91,7 +91,7 @@ export default function AdConceptBriefs({ selectedVideo, onClearVideo, onSelectV
       <header style={styles.header}>
         <div>
           <h1 style={styles.title}>AI Ad Generator</h1>
-          <p style={styles.subtitle}>Adapt viral structures into compliance-guarded social media scripts</p>
+          <p style={styles.subtitle}>Adapt viral structures into short-form social media ad scripts</p>
         </div>
       </header>
 
@@ -238,7 +238,7 @@ export default function AdConceptBriefs({ selectedVideo, onClearVideo, onSelectV
                 </div>
                 <div style={styles.stepItemProgress}>
                   <RefreshCw size={16} className="spin-anim" />
-                  <span>3. Adapting hooks into ad scripts & running compliance check loops</span>
+                  <span>3. Adapting hooks into finished ad scripts</span>
                 </div>
               </div>
             </div>
@@ -272,42 +272,6 @@ export default function AdConceptBriefs({ selectedVideo, onClearVideo, onSelectV
             </div>
           ) : result ? (
             <div style={styles.resultsContainer}>
-              {/* Compliance Report Banner */}
-              <div className="glass-panel" style={{
-                ...styles.complianceCard,
-                borderColor: result.compliance_report.passed ? '#10b981' : '#ef4444'
-              }}>
-                <div style={styles.complianceHeader}>
-                  {result.compliance_report.passed ? (
-                    <>
-                      <CheckCircle color="#10b981" size={20} />
-                      <h3 style={{ color: '#10b981' }}>Compliance Shield: Approved</h3>
-                    </>
-                  ) : (
-                    <>
-                      <ShieldAlert color="#ef4444" size={20} />
-                      <h3 style={{ color: '#ef4444' }}>Compliance Warning (Max Retries Reached)</h3>
-                    </>
-                  )}
-                  <span style={styles.iterationCount}>Iterations: {result.iteration_count}</span>
-                </div>
-                {result.compliance_report.flags.length > 0 && (
-                  <div style={styles.flagsList}>
-                    {result.compliance_report.flags.map((flag, idx) => (
-                      <div key={idx} style={styles.flagItem}>
-                        <AlertTriangle size={14} color="#ef4444" style={{ flexShrink: 0 }} />
-                        <span>{flag}</span>
-                      </div>
-                    ))}
-                    {result.compliance_report.recommendations && (
-                      <div style={styles.recommendations}>
-                        <strong>Fix Applied:</strong> {result.compliance_report.recommendations}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
               {/* Scripts List */}
               <div style={styles.scriptsGrid}>
                 {result.ad_scripts.map((script, idx) => (
@@ -619,43 +583,6 @@ const styles = {
     display: 'flex',
     flexDirection: 'column',
     gap: '1.5rem',
-  },
-  complianceCard: {
-    padding: '1.25rem',
-    borderLeftWidth: '4px',
-  },
-  complianceHeader: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.5rem',
-    marginBottom: '0.75rem',
-  },
-  iterationCount: {
-    marginLeft: 'auto',
-    fontSize: '0.75rem',
-    color: 'hsl(var(--text-dim))',
-  },
-  flagsList: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '0.5rem',
-    background: 'rgba(0,0,0,0.15)',
-    padding: '0.75rem',
-    borderRadius: '6px',
-  },
-  flagItem: {
-    display: 'flex',
-    gap: '0.5rem',
-    fontSize: '0.8rem',
-    color: 'hsl(var(--text-muted))',
-    lineHeight: '1.4',
-  },
-  recommendations: {
-    fontSize: '0.8rem',
-    color: 'hsl(var(--primary))',
-    borderTop: '1px solid rgba(255,255,255,0.05)',
-    paddingTop: '0.5rem',
-    marginTop: '0.25rem',
   },
   scriptsGrid: {
     display: 'flex',

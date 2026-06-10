@@ -194,7 +194,7 @@ def get_video_details(url_or_id: str):
 
 @app.post("/api/generate-concept")
 def generate_concept(request: GenerateRequestSchema):
-    """Retrieves transcripts, analyzes patterns, and generates compliance-checked fintech ad scripts."""
+    """Retrieves transcripts, analyzes patterns, and generates fintech ad scripts."""
     video_id = request.video_id
     
     # 1. Fetch transcript (auto-falls back to mock if needed)
