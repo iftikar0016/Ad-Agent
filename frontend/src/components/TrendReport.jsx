@@ -350,6 +350,7 @@ const styles = {
     color: 'hsl(var(--text-muted))',
     fontSize: '0.8rem',
     textTransform: 'uppercase',
+    textAlign: 'left',
   },
   tdChannel: {
     padding: '1rem 1.25rem',
